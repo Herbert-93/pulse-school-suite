@@ -1,0 +1,50 @@
+## ============================================================
+## Pulse School Suite — Render Blueprint
+## Place this file in the ROOT of your repository.
+## Render reads it automatically to set up both services.
+## ============================================================
+
+services:
+  # ── Backend (Node.js Web Service) ────────────────────────────────────────
+  - type: web
+    name: pulse-school-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: SUPABASE_URL
+        sync: false          # You fill this in the Render dashboard
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true  # Render generates a secure random value
+      - key: FRONTEND_URL
+        sync: false          # Fill in AFTER frontend is deployed (its URL)
+
+  # ── Frontend (Static Site) ────────────────────────────────────────────────
+  - type: web
+    name: pulse-school-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    plan: free
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html   # Required for React Router (SPA routing)
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_API_URL
+        sync: false                # Fill in AFTER backend is deployed (its URL + /api)
