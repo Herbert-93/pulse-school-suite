@@ -320,7 +320,7 @@ router.get('/report/student/:student_id', authenticate, requireAdminOrTeacher, a
     }>();
 
     for (const assessment of assessments) {
-      const sub = assessment.subject as { id: string; name: string; code: string };
+      const sub = assessment.subject as unknown as { id: string; name: string; code: string };
       if (!subjectMap.has(sub.id)) {
         subjectMap.set(sub.id, { subject: sub, midterm: null, endterm: null });
       }
