@@ -5,6 +5,12 @@ import { ApiResponse } from '../types';
 
 const router = Router();
 
+// ── helper: convert empty string / "undefined" to null for UUID fields ───────
+function uuidOrNull(v: unknown): string | null {
+  if (!v || v === 'undefined' || v === 'null' || String(v).trim() === '') return null;
+  return String(v);
+}
+
 // GET /api/classes
 router.get('/', authenticate, async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await supabaseAdmin
@@ -68,9 +74,23 @@ router.get('/:id/timetable', authenticate, async (req: Request, res: Response): 
 // POST /api/classes
 router.post('/', authenticate, requireAdmin, async (req: Request, res: Response): Promise<void> => {
   const { name, section, grade_level, class_teacher_id, room_number, max_students, academic_year } = req.body;
+
+  if (!name) {
+    res.status(400).json({ success: false, error: 'Class name is required' } as ApiResponse);
+    return;
+  }
+
   const { data, error } = await supabaseAdmin
     .from('classes')
-    .insert({ name, section, grade_level, class_teacher_id, room_number, max_students, academic_year })
+    .insert({
+      name,
+      section:          section          || null,
+      grade_level:      grade_level      ? Number(grade_level) : null,
+      class_teacher_id: uuidOrNull(class_teacher_id),
+      room_number:      room_number      || null,
+      max_students:     max_students     ? Number(max_students) : 40,
+      academic_year:    academic_year    || null,
+    })
     .select()
     .single();
 
@@ -81,9 +101,17 @@ router.post('/', authenticate, requireAdmin, async (req: Request, res: Response)
 // PUT /api/classes/:id
 router.put('/:id', authenticate, requireAdmin, async (req: Request, res: Response): Promise<void> => {
   const { name, section, grade_level, class_teacher_id, room_number, max_students } = req.body;
+
   const { data, error } = await supabaseAdmin
     .from('classes')
-    .update({ name, section, grade_level, class_teacher_id, room_number, max_students })
+    .update({
+      name,
+      section:          section          || null,
+      grade_level:      grade_level      ? Number(grade_level) : null,
+      class_teacher_id: uuidOrNull(class_teacher_id),
+      room_number:      room_number      || null,
+      max_students:     max_students     ? Number(max_students) : 40,
+    })
     .eq('id', req.params.id)
     .select()
     .single();
@@ -103,7 +131,12 @@ router.post('/:id/subjects', authenticate, requireAdmin, async (req: Request, re
   const { subject_id, teacher_id, academic_year } = req.body;
   const { data, error } = await supabaseAdmin
     .from('class_subjects')
-    .insert({ class_id: req.params.id, subject_id, teacher_id, academic_year })
+    .insert({
+      class_id:     req.params.id,
+      subject_id:   uuidOrNull(subject_id),
+      teacher_id:   uuidOrNull(teacher_id),
+      academic_year: academic_year || null,
+    })
     .select()
     .single();
 
@@ -116,7 +149,16 @@ router.post('/:id/timetable', authenticate, requireAdminOrTeacher, async (req: R
   const { subject_id, teacher_id, day, start_time, end_time, room_number, academic_year } = req.body;
   const { data, error } = await supabaseAdmin
     .from('timetable')
-    .insert({ class_id: req.params.id, subject_id, teacher_id, day, start_time, end_time, room_number, academic_year })
+    .insert({
+      class_id:     req.params.id,
+      subject_id:   uuidOrNull(subject_id),
+      teacher_id:   uuidOrNull(teacher_id),
+      day,
+      start_time,
+      end_time,
+      room_number:  room_number || null,
+      academic_year: academic_year || null,
+    })
     .select()
     .single();
 

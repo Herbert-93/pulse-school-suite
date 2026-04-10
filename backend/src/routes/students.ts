@@ -5,6 +5,12 @@ import { ApiResponse } from '../types';
 
 const router = Router();
 
+// helper: empty string / "undefined" → null for UUID fields
+function uuidOrNull(v: unknown): string | null {
+  if (!v || v === 'undefined' || v === 'null' || String(v).trim() === '') return null;
+  return String(v);
+}
+
 // GET /api/students
 router.get('/', authenticate, requireAdminOrTeacher, async (req: Request, res: Response): Promise<void> => {
   try {
@@ -72,9 +78,22 @@ router.post('/', authenticate, requireAdmin, async (req: Request, res: Response)
   try {
     const { profile_id, class_id, student_id, admission_number, blood_group, emergency_contact_name, emergency_contact_phone } = req.body;
 
+    if (!profile_id) {
+      res.status(400).json({ success: false, error: 'profile_id is required' } as ApiResponse);
+      return;
+    }
+
     const { data, error } = await supabaseAdmin
       .from('students')
-      .insert({ profile_id, class_id, student_id, admission_number, blood_group, emergency_contact_name, emergency_contact_phone })
+      .insert({
+        profile_id,
+        class_id:              uuidOrNull(class_id),
+        student_id:            student_id            || null,
+        admission_number:      admission_number      || null,
+        blood_group:           blood_group           || null,
+        emergency_contact_name:  emergency_contact_name  || null,
+        emergency_contact_phone: emergency_contact_phone || null,
+      })
       .select(`*, profile:profiles(*), class:classes(*)`)
       .single();
 
@@ -96,7 +115,13 @@ router.put('/:id', authenticate, requireAdmin, async (req: Request, res: Respons
 
     const { data, error } = await supabaseAdmin
       .from('students')
-      .update({ class_id, student_id, blood_group, emergency_contact_name, emergency_contact_phone })
+      .update({
+        class_id:              uuidOrNull(class_id),
+        student_id:            student_id            || null,
+        blood_group:           blood_group           || null,
+        emergency_contact_name:  emergency_contact_name  || null,
+        emergency_contact_phone: emergency_contact_phone || null,
+      })
       .eq('id', req.params.id)
       .select(`*, profile:profiles(*), class:classes(*)`)
       .single();
@@ -115,10 +140,18 @@ router.put('/:id', authenticate, requireAdmin, async (req: Request, res: Respons
 // DELETE /api/students/:id (soft delete)
 router.delete('/:id', authenticate, requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
+    const { data: student } = await supabaseAdmin
+      .from('students')
+      .select('profile_id')
+      .eq('id', req.params.id)
+      .single();
+
     await supabaseAdmin.from('students').update({ is_active: false }).eq('id', req.params.id);
-    await supabaseAdmin.from('profiles').update({ is_active: false }).eq('id', 
-      (await supabaseAdmin.from('students').select('profile_id').eq('id', req.params.id).single()).data?.profile_id
-    );
+
+    if (student?.profile_id) {
+      await supabaseAdmin.from('profiles').update({ is_active: false }).eq('id', student.profile_id);
+    }
+
     res.json({ success: true, message: 'Student deactivated' } as ApiResponse);
   } catch (err) {
     res.status(500).json({ success: false, error: 'Failed to delete student' } as ApiResponse);

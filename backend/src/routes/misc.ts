@@ -17,7 +17,7 @@ subjectsRouter.post('/', authenticate, requireAdmin, async (req: Request, res: R
   const { name, code, description, credit_hours } = req.body;
   const { data, error } = await supabaseAdmin
     .from('subjects')
-    .insert({ name, code, description, credit_hours })
+    .insert({ name, code, description: description || null, credit_hours: credit_hours ? Number(credit_hours) : 1 })
     .select()
     .single();
   if (error) { res.status(400).json({ success: false, error: error.message } as ApiResponse); return; }
@@ -48,19 +48,62 @@ institutionRouter.get('/', authenticate, async (_req: Request, res: Response): P
 });
 
 institutionRouter.put('/', authenticate, requireAdmin, async (req: Request, res: Response): Promise<void> => {
-  const { data: existing } = await supabaseAdmin.from('institution').select('id').single();
-  const { data, error } = await supabaseAdmin
-    .from('institution')
-    .update(req.body)
-    .eq('id', existing?.id)
-    .select()
-    .single();
-  if (error) { res.status(400).json({ success: false, error: error.message } as ApiResponse); return; }
-  res.json({ success: true, data, message: 'Institution profile updated' } as ApiResponse);
+  try {
+    // FIX: fetch the institution row first; if none exists, create one, then update by its real id
+    const { data: existing, error: fetchErr } = await supabaseAdmin
+      .from('institution')
+      .select('id')
+      .limit(1)
+      .maybeSingle();
+
+    if (fetchErr) {
+      res.status(500).json({ success: false, error: fetchErr.message } as ApiResponse);
+      return;
+    }
+
+    let institutionId: string;
+
+    if (!existing) {
+      // No institution row exists yet — create one
+      const { data: created, error: createErr } = await supabaseAdmin
+        .from('institution')
+        .insert({ name: 'My School', academic_year: '2024/2025', currency: 'UGX' })
+        .select('id')
+        .single();
+
+      if (createErr || !created) {
+        res.status(500).json({ success: false, error: 'Could not initialise institution record' } as ApiResponse);
+        return;
+      }
+      institutionId = created.id;
+    } else {
+      institutionId = existing.id;
+    }
+
+    // Strip any undefined / null keys from the body before updating
+    const sanitised: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(req.body)) {
+      if (value !== undefined && value !== 'undefined') {
+        sanitised[key] = value === '' ? null : value;
+      }
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('institution')
+      .update(sanitised)
+      .eq('id', institutionId)
+      .select()
+      .single();
+
+    if (error) { res.status(400).json({ success: false, error: error.message } as ApiResponse); return; }
+    res.json({ success: true, data, message: 'Institution profile updated' } as ApiResponse);
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Failed to update institution' } as ApiResponse);
+  }
 });
 
 // Dashboard stats
-institutionRouter.get('/dashboard-stats', authenticate, async (req: Request, res: Response): Promise<void> => {
+institutionRouter.get('/dashboard-stats', authenticate, async (_req: Request, res: Response): Promise<void> => {
   try {
     const [students, teachers, classes, books, announcements, events] = await Promise.all([
       supabaseAdmin.from('students').select('*', { count: 'exact', head: true }).eq('is_active', true),
@@ -83,8 +126,8 @@ institutionRouter.get('/dashboard-stats', authenticate, async (req: Request, res
       data: {
         students: students.count || 0,
         teachers: teachers.count || 0,
-        classes: classes.count || 0,
-        books: books.count || 0,
+        classes:  classes.count  || 0,
+        books:    books.count    || 0,
         announcements: announcements.count || 0,
         upcoming_events: events.data || [],
         monthly_revenue: monthlyRevenue

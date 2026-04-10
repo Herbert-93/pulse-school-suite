@@ -277,7 +277,8 @@ router.post('/invite', authenticate, requireAdmin, async (req: Request, res: Res
       return;
     }
 
-    const inviteUrl = `${process.env.FRONTEND_URL}/accept-invitation?token=${invitation.token}`;
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    const inviteUrl = `${frontendBase}/accept-invitation?token=${invitation.token}`;
 
     res.json({
       success: true,
