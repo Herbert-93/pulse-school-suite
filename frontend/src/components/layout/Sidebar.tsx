@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, FlaskConical,
   DollarSign, Library, MessageSquare, Bell, Building2,
-  Rocket, BookMarked, ChevronLeft, LogOut, UserCog, ClipboardPen, BarChart2,
+  Rocket, BookMarked, ChevronLeft, LogOut, UserCog, ClipboardPen, BarChart2, ClipboardCheck,
 } from 'lucide-react'
 import { useAuthStore } from '../../context/authStore'
 import type { UserRole } from '../../types'
@@ -23,6 +23,7 @@ const navItems: NavItem[] = [
   { label: 'Subjects',        href: '/subjects',      icon: <BookOpen size={18} />,       roles: ['admin','teacher'],                    section: 'Academic'   },
   { label: 'Exams',           href: '/exams',         icon: <FlaskConical size={18} />,   roles: ['admin','teacher','student','parent'],  section: 'Academic'   },
   { label: 'Assessment',      href: '/assessment',    icon: <ClipboardPen size={18} />,   roles: ['admin','teacher'],                    section: 'Academic'   },
+  { label: 'Attendance',      href: '/attendance',    icon: <ClipboardCheck size={18} />, roles: ['admin','teacher'],                    section: 'Academic'   },
   { label: 'Reports',         href: '/reports',       icon: <BarChart2 size={18} />,      roles: ['admin','teacher'],                    section: 'Academic'   },
   { label: 'Students',        href: '/students',      icon: <GraduationCap size={18} />,  roles: ['admin','teacher','parent'],           section: 'People'     },
   { label: 'Teachers',        href: '/teachers',      icon: <Users size={18} />,          roles: ['admin'],                              section: 'People'     },

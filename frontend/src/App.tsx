@@ -31,6 +31,7 @@ import GetStarted from './pages/GetStarted'
 import UserManagement from './pages/UserManagement'
 import Profile from './pages/Profile'
 import Assessment from './pages/Assessment'
+import Attendance from './pages/Attendance'
 import Reports from './pages/Reports'
 
 const queryClient = new QueryClient({
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="/users" element={<UserManagement />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/assessment" element={<Assessment />} />
+              <Route path="/attendance" element={<Attendance />} />
               <Route path="/reports" element={<Reports />} />
             </Route>
           </Route>

@@ -19,6 +19,7 @@ import communicationRoutes from './routes/communication';
 import invitationsRoutes from './routes/invitations';
 import profilesRoutes from './routes/profiles';
 import assessmentRoutes from './routes/assessment';
+import attendanceRoutes from './routes/attendance';
 import { subjectsRouter, institutionRouter } from './routes/misc';
 
 const app = express();
@@ -72,6 +73,7 @@ app.use('/api/institution', institutionRouter);
 app.use('/api/invitations', invitationsRoutes);
 app.use('/api/profiles', profilesRoutes);
 app.use('/api/assessment', assessmentRoutes);
+app.use('/api/attendance', attendanceRoutes);
 
 // ── Health check ──────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
