@@ -65,7 +65,7 @@ export default function Sidebar({ collapsed, onToggle, institutionName }: Props)
         </div>
         {!collapsed && (
           <div className="overflow-hidden">
-            <p className="font-display font-bold text-ink-900 text-sm leading-tight truncate">Pulse Suite</p>
+            <p className="font-display font-bold text-ink-900 text-sm leading-tight truncate">Pulse School Suite</p>
             <p className="text-[11px] text-ink-400 truncate">{institutionName}</p>
           </div>
         )}
